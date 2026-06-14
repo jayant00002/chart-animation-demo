@@ -1,0 +1,218 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Data Animations — Portfolio Sample</title>
+<style>
+  :root{
+    --bg0:#070b14; --bg1:#0d1626; --ink:#eaf2ff; --muted:#7d8db0;
+    --accent:#5ee0c8;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{
+    background:radial-gradient(1200px 800px at 70% -10%, #16233e 0%, var(--bg1) 40%, var(--bg0) 100%);
+    color:var(--ink);
+    font-family:"Inter","Segoe UI",system-ui,-apple-system,sans-serif;
+    min-height:100vh;padding:40px 16px 80px;
+  }
+  .wrap{max-width:1280px;margin:0 auto}
+  .lede{text-align:center;margin-bottom:28px}
+  .lede h1{font-size:30px;font-weight:800;letter-spacing:-.01em}
+  .lede p{color:var(--muted);margin-top:8px;font-size:15px}
+  .stage{
+    position:relative;width:100%;aspect-ratio:16/9;
+    background:linear-gradient(160deg, rgba(255,255,255,.025), rgba(255,255,255,0) 60%);
+    border:1px solid rgba(255,255,255,.06);border-radius:20px;
+    box-shadow:0 40px 120px rgba(0,0,0,.55), inset 0 1px 0 rgba(255,255,255,.05);
+    overflow:hidden;margin-bottom:54px;
+  }
+  canvas{display:block;width:100%;height:100%}
+  .controls{
+    position:absolute;left:0;right:0;bottom:0;display:flex;gap:14px;
+    align-items:center;justify-content:center;padding:14px;
+    background:linear-gradient(0deg, rgba(7,11,20,.85), rgba(7,11,20,0));
+    opacity:0;transition:opacity .25s ease;
+  }
+  .stage:hover .controls{opacity:1}
+  button{
+    background:rgba(255,255,255,.08);color:var(--ink);
+    border:1px solid rgba(255,255,255,.14);padding:9px 18px;border-radius:999px;
+    cursor:pointer;font-size:13px;font-weight:600;transition:all .15s ease;
+  }
+  button:hover{background:var(--accent);color:#05221c;border-color:var(--accent)}
+  .speed{display:flex;gap:6px;align-items:center;color:var(--muted);font-size:12px}
+  input[type=range]{accent-color:var(--accent);width:120px}
+  .sectlabel{display:inline-block;font-size:12px;letter-spacing:.14em;text-transform:uppercase;
+    color:var(--accent);margin-bottom:10px;font-weight:700}
+  .foot{text-align:center;color:var(--muted);font-size:13px;margin-top:10px}
+  .foot a{color:var(--accent);text-decoration:none}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <div class="lede">
+    <h1>The Race to the Top</h1>
+    <p>World's most valuable companies · year-end market cap, 2010 → 2026</p>
+  </div>
+
+  <div class="stage">
+    <canvas id="c1"></canvas>
+    <div class="controls">
+      <button id="play">⏸ Pause</button>
+      <button id="restart">↺ Restart</button>
+      <div class="speed">Speed <input id="speed" type="range" min="0.4" max="3" step="0.1" value="1.2"></div>
+    </div>
+  </div>
+
+  <div class="lede">
+    <span class="sectlabel">Peer-reviewed · 100% real science*</span>
+    <h1>Your Happiness If You Hire Me 📈</h1>
+    <p>*not real science. But the animation is real, and I made it in minutes.</p>
+  </div>
+
+  <div class="stage">
+    <canvas id="c2"></canvas>
+  </div>
+
+  <div class="foot">
+    Built with Claude Code / Cowork · single self-contained HTML file · <a href="#" id="toplink">back to top ↑</a>
+  </div>
+</div>
+
+<script>
+/* ===================== CHART 1: MARKET CAP RACE ===================== */
+const COMPANIES = {
+  "Apple":        {color:"#a2aaad", years:{2010:295,2011:375,2012:500,2013:500,2014:647,2015:585,2016:609,2017:868,2018:746,2019:1305,2020:2255,2021:2913,2022:2066,2023:2994,2024:3780,2025:3850,2026:4530}},
+  "Microsoft":    {color:"#3aa0ff", years:{2010:235,2011:218,2012:224,2013:312,2014:390,2015:440,2016:483,2017:660,2018:780,2019:1200,2020:1680,2021:2525,2022:1790,2023:2795,2024:3130,2025:3050,2026:3110}},
+  "NVIDIA":       {color:"#76b900", years:{2016:60,2017:117,2018:81,2019:144,2020:323,2021:735,2022:360,2023:1220,2024:3280,2025:3400,2026:5114}},
+  "Alphabet":     {color:"#ffcb33", years:{2010:190,2011:205,2012:230,2013:375,2014:360,2015:530,2016:540,2017:730,2018:725,2019:920,2020:1185,2021:1920,2022:1145,2023:1755,2024:2300,2025:2450,2026:4630}},
+  "Amazon":       {color:"#ff9900", years:{2010:80,2011:78,2012:113,2013:183,2014:144,2015:315,2016:356,2017:563,2018:735,2019:920,2020:1630,2021:1690,2022:856,2023:1570,2024:2310,2025:2400,2026:2870}},
+  "Saudi Aramco": {color:"#3bd17a", years:{2019:1880,2020:2050,2021:1900,2022:2080,2023:2100,2024:1800,2025:1700,2026:1620}},
+  "Meta":         {color:"#0a84ff", years:{2012:65,2013:140,2014:218,2015:300,2016:332,2017:520,2018:375,2019:585,2020:780,2021:935,2022:320,2023:910,2024:1580,2025:1520,2026:1300}},
+  "ExxonMobil":   {color:"#e23b3b", years:{2010:370,2011:400,2012:390,2013:440,2014:390,2015:320,2016:374,2017:354,2018:290,2019:295,2020:175,2021:260,2022:454,2023:400,2024:520,2025:480,2026:470}},
+  "PetroChina":   {color:"#d46a2b", years:{2010:303,2011:260,2012:255,2013:215,2014:202,2015:180,2016:165,2017:200,2018:170,2019:130,2020:90}},
+  "Berkshire":    {color:"#5b6b8c", years:{2010:200,2012:230,2014:370,2016:405,2018:495,2020:545,2021:670,2022:680,2023:780,2024:980,2025:1020,2026:1080}},
+  "Tencent":      {color:"#2bb9d4", years:{2010:45,2012:65,2014:160,2015:200,2017:540,2018:375,2020:680,2021:560,2022:380,2024:450,2026:560}},
+  "Alibaba":      {color:"#ff6a00", years:{2014:230,2015:200,2017:440,2018:355,2020:630,2021:355,2022:240,2024:200}},
+  "Tesla":        {color:"#e82127", years:{2020:670,2021:1060,2022:390,2023:790,2024:1300,2025:1150,2026:1080}},
+  "ICBC":         {color:"#c41e3a", years:{2010:233,2011:210,2012:236,2013:210,2014:270,2015:210,2016:230,2017:330,2018:285}},
+};
+const Y0=2010, Y1=2026, TOPN=10, DUR_PER_YEAR=2400;
+let speed=1.2;
+function valueAt(name,t){
+  const ys=COMPANIES[name].years;
+  const keys=Object.keys(ys).map(Number).sort((a,b)=>a-b);
+  if(t<keys[0]||t>keys[keys.length-1]) return 0;
+  for(let i=0;i<keys.length-1;i++){
+    if(t>=keys[i]&&t<=keys[i+1]){const a=keys[i],b=keys[i+1];return ys[a]+(ys[b]-ys[a])*((t-a)/(b-a));}
+  }
+  return 0;
+}
+function fmt(v){ return v>=1000 ? "$"+(v/1000).toFixed(2)+"T" : "$"+Math.round(v)+"B"; }
+function roundRect(c,x,y,w,h,r){r=Math.min(r,h/2,w/2);c.beginPath();c.moveTo(x+r,y);
+  c.arcTo(x+w,y,x+w,y+h,r);c.arcTo(x+w,y+h,x,y+h,r);c.arcTo(x,y+h,x,y,r);c.arcTo(x,y,x+w,y,r);c.closePath();}
+
+const cvs=document.getElementById("c1"), ctx=cvs.getContext("2d");
+let W,H,DPR;
+function fit(canvas,c){
+  DPR=Math.min(window.devicePixelRatio||1,2);
+  const r=canvas.getBoundingClientRect();
+  canvas.width=r.width*DPR;canvas.height=r.height*DPR;
+  c.setTransform(DPR,0,0,DPR,0,0);
+  return {w:r.width,h:r.height};
+}
+function resize(){const d=fit(cvs,ctx);W=d.w;H=d.h; const d2=fit(cvs2,ctx2);W2=d2.w;H2=d2.h;}
+window.addEventListener("resize",resize);
+
+let prevRanks={}, prevVals={}, elapsed=0, paused=false, last=null;
+const TOTAL=(Y1-Y0)*DUR_PER_YEAR;
+function frame1(ts){
+  if(last===null)last=ts;
+  if(!paused) elapsed+=(ts-last)*speed; last=ts;
+  if(elapsed>TOTAL){elapsed=TOTAL;paused=true;document.getElementById("play").textContent="↺ Replay";}
+  const year=Y0+elapsed/DUR_PER_YEAR;
+  let rows=Object.keys(COMPANIES).map(n=>({n,v:valueAt(n,year)})).filter(r=>r.v>0).sort((a,b)=>b.v-a.v).slice(0,TOPN);
+  const maxV=rows.length?rows[0].v:1;
+  const padL=180,padR=130,padT=50,padB=80,plotW=W-padL-padR,plotH=H-padT-padB,rowH=plotH/TOPN,barH=rowH*0.66;
+  ctx.clearRect(0,0,W,H);
+  ctx.strokeStyle="rgba(140,160,200,.10)";ctx.fillStyle="#5d6e92";ctx.font="11px Inter,sans-serif";ctx.textAlign="center";
+  for(let i=0;i<=4;i++){const gx=padL+plotW*(i/4);ctx.beginPath();ctx.moveTo(gx,padT-6);ctx.lineTo(gx,padT+plotH);ctx.stroke();ctx.fillText(fmt(maxV*i/4),gx,padT-14);}
+  rows.forEach((r,i)=>{
+    const targetY=padT+i*rowH+(rowH-barH)/2;
+    const py=(prevRanks[r.n]!==undefined)?prevRanks[r.n]:targetY+rowH*2;
+    const cy=py+(targetY-py)*0.18;prevRanks[r.n]=cy;
+    const targetW=Math.max(2,(r.v/maxV)*plotW);
+    const pw=(prevVals[r.n]!==undefined)?prevVals[r.n]:targetW;
+    const cw=pw+(targetW-pw)*0.2;prevVals[r.n]=cw;
+    const col=COMPANIES[r.n].color;
+    const grd=ctx.createLinearGradient(padL,0,padL+cw,0);grd.addColorStop(0,col+"cc");grd.addColorStop(1,col);
+    ctx.fillStyle=grd;roundRect(ctx,padL,cy,cw,barH,7);ctx.fill();
+    ctx.fillStyle="rgba(255,255,255,.12)";roundRect(ctx,padL,cy,cw,barH*0.4,7);ctx.fill();
+    ctx.fillStyle="#eaf2ff";ctx.font="600 14px Inter,sans-serif";ctx.textAlign="right";ctx.fillText(r.n,padL-14,cy+barH/2+5);
+    ctx.fillStyle=col;ctx.beginPath();ctx.arc(padL-166,cy+barH/2,4,0,7);ctx.fill();
+    ctx.fillStyle="#fff";ctx.font="700 14px Inter,sans-serif";ctx.textAlign="left";ctx.fillText(fmt(r.v),padL+cw+10,cy+barH/2+5);
+  });
+  ctx.textAlign="right";ctx.fillStyle="rgba(94,224,200,.92)";ctx.font="800 76px Inter,sans-serif";
+  ctx.fillText(Math.floor(year),W-padR+110,H-40);
+  const tot=rows.reduce((s,r)=>s+r.v,0);
+  ctx.fillStyle="#7d8db0";ctx.font="12px Inter,sans-serif";ctx.fillText("Top 10 combined  "+fmt(tot),W-padR+110,H-150);
+  requestAnimationFrame(frame1);
+}
+document.getElementById("play").onclick=function(){if(elapsed>=TOTAL){elapsed=0;prevRanks={};prevVals={};}paused=!paused;this.textContent=paused?"▶ Play":"⏸ Pause";};
+document.getElementById("restart").onclick=function(){elapsed=0;paused=false;prevRanks={};prevVals={};document.getElementById("play").textContent="⏸ Pause";};
+document.getElementById("speed").oninput=function(){speed=parseFloat(this.value);};
+document.getElementById("toplink").onclick=function(e){e.preventDefault();window.scrollTo({top:0,behavior:"smooth"});};
+
+/* ===================== CHART 2: THE FUNNY ONE ===================== */
+const cvs2=document.getElementById("c2"), ctx2=cvs2.getContext("2d");
+let W2,H2;
+const FUN=[
+  {label:"This free demo", val:1, color:"#5b6b8c", note:"(cute, right?)"},
+  {label:"Me, day 1 on the job", val:12, color:"#3aa0ff", note:""},
+  {label:"Me, after coffee ☕", val:38, color:"#ffcb33", note:""},
+  {label:"Me, fully hired & happy 🚀", val:100, color:"#5ee0c8", note:"100× — off the charts"},
+];
+let t2=0, last2=null;
+function frame2(ts){
+  if(last2===null)last2=ts;
+  const dt=(ts-last2)/1000; last2=ts; t2+=dt;
+  const intro=Math.min(1,t2/2.2);            // grow-in over 2.2s
+  const ease=1-Math.pow(1-intro,3);
+  ctx2.clearRect(0,0,W2,H2);
+  const padL=210,padR=120,padT=40,padB=70,plotW=W2-padL-padR,plotH=H2-padT-padB;
+  const maxV=110, rowH=plotH/FUN.length, barH=rowH*0.6;
+  // gridlines
+  ctx2.strokeStyle="rgba(140,160,200,.10)";ctx2.fillStyle="#5d6e92";ctx2.font="11px Inter,sans-serif";ctx2.textAlign="center";
+  for(let i=0;i<=4;i++){const gx=padL+plotW*(i/4);ctx2.beginPath();ctx2.moveTo(gx,padT-6);ctx2.lineTo(gx,padT+plotH);ctx2.stroke();ctx2.fillText((maxV*i/4|0)+"×",gx,padT-14);}
+  FUN.forEach((d,i)=>{
+    const y=padT+i*rowH+(rowH-barH)/2;
+    // last bar gets a playful overshoot wobble
+    let grow=ease;
+    if(i===FUN.length-1 && intro>=1){grow=1+0.02*Math.sin(t2*4);}
+    const w=Math.max(3,(d.val/maxV)*plotW*grow);
+    const grd=ctx2.createLinearGradient(padL,0,padL+w,0);grd.addColorStop(0,d.color+"cc");grd.addColorStop(1,d.color);
+    ctx2.fillStyle=grd;roundRect(ctx2,padL,y,w,barH,8);ctx2.fill();
+    ctx2.fillStyle="rgba(255,255,255,.14)";roundRect(ctx2,padL,y,w,barH*0.4,8);ctx2.fill();
+    ctx2.fillStyle="#eaf2ff";ctx2.font="600 14px Inter,sans-serif";ctx2.textAlign="right";ctx2.fillText(d.label,padL-14,y+barH/2+5);
+    ctx2.fillStyle="#fff";ctx2.font="800 15px Inter,sans-serif";ctx2.textAlign="left";
+    ctx2.fillText(Math.round(d.val*grow)+"×",padL+w+12,y+barH/2+5);
+    if(d.note && intro>0.6){ctx2.fillStyle=d.color;ctx2.font="italic 12px Inter,sans-serif";ctx2.fillText(d.note,padL+w+58,y+barH/2+5);}
+    // rocket on top bar once grown
+    if(i===FUN.length-1 && intro>=1){ctx2.font="22px serif";ctx2.fillText("🚀",padL+w-28,y-6+barH/2);}
+  });
+  // happiness counter
+  const hap=Math.round(9847*ease);
+  ctx2.textAlign="right";ctx2.fillStyle="rgba(94,224,200,.92)";ctx2.font="800 44px Inter,sans-serif";
+  ctx2.fillText("+"+hap.toLocaleString()+"%",W2-padR+90,H2-34);
+  ctx2.fillStyle="#7d8db0";ctx2.font="12px Inter,sans-serif";ctx2.fillText("projected client happiness",W2-padR+90,H2-16);
+  requestAnimationFrame(frame2);
+}
+
+resize();
+requestAnimationFrame(frame1);
+requestAnimationFrame(frame2);
+</script>
+</body>
+</html>
